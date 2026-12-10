@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import emblem from "@/assets/Logo Icon.png";
+import "./preloader.css";
 import wordmark from "@/assets/Logo Wordmark.png";
 import dancersPattern from "@/assets/Patterns/dancers.png";
 import bandTilePattern from "@/assets/Patterns/band-tile.png";

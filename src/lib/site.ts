@@ -1,22 +1,23 @@
-// Content mirrored from the live store (shephalee.com), verified 2026-10-28.
-// Commerce (cart, checkout, account, product pages) still lives there, so links are absolute.
-export const STORE = "https://shephalee.com";
-const s = (path: string) => `${STORE}${path}`;
+import type { StaticImageData } from "next/image";
+import { storeConnected } from "./shopify";
 
-export const nav = {
-  couture: s("/category/indian-couture"),
-  collections: s("/collections"),
-  story: s("/about-us"),
-  fashionStatement: s("/fashion-statement"),
-  bespoke: s("/bespoke"),
-  blog: s("/shephalees-world/blogs"),
-  contact: s("/contact-us"),
-  account: s("/profile"),
-  wishlist: s("/wishlist"),
-  cart: s("/cart"),
-  privacy: s("/privacy-policy"),
-  terms: s("/terms-and-conditions"),
-  returns: s("/returns-and-exchanges"),
+import sareeImg from "@/assets/Categories/Saree.jpg";
+import lehengaImg from "@/assets/Categories/Lehenga.jpg";
+import nizamiImg from "@/assets/Categories/Nizami suit.jpg";
+import conceptImg from "@/assets/Categories/Concept Saree.jpg";
+import longCoatImg from "@/assets/Categories/Long Coat.png";
+import contemporaryImg from "@/assets/Categories/Contemprorary Fashion.jpg";
+
+// Pages that still live on shephalee.com (verified 2026-10-28): brand story, bespoke/contact forms, journal.
+export const LEGACY = "https://shephalee.com";
+const legacy = (path: string) => `${LEGACY}${path}`;
+
+export const pages = {
+  story: legacy("/about-us"),
+  fashionStatement: legacy("/fashion-statement"),
+  bespoke: legacy("/bespoke"),
+  journal: legacy("/shephalees-world/blogs"),
+  contact: legacy("/contact-us"),
 };
 
 export const social = {
@@ -26,23 +27,39 @@ export const social = {
   whatsapp: "https://wa.me/+917735964445",
 };
 
-export const collections = [
-  { name: "Aurora", href: s("/collections/aurora") },
-  { name: "Time's Fashion Week", href: s("/collections/times-fashion-week") },
-  { name: "Enore", href: s("/collections/enore") },
-  { name: "Bahaar", href: s("/collections/bahaar") },
-  { name: "Avyanna", href: s("/collections/avyanna") },
-  { name: "Dubai Fashion Show", href: s("/collections/dubai-fashion-show") },
+// Each category is a Shopify collection with this handle. Until the store is connected, links go to the live site.
+export type Category = { slug: string; label: string; navLabel: string; img: StaticImageData; pos?: string; legacy: string };
+const cat = (id: number, path = "indian-couture") => legacy(`/category/${path}?subcategory=${id}`);
+export const categories: Category[] = [
+  { slug: "saree", label: "Saree", navLabel: "Sarees", img: sareeImg, legacy: cat(18) },
+  { slug: "lehenga", label: "Lehenga", navLabel: "Lehengas", img: lehengaImg, legacy: cat(19) },
+  { slug: "nizami-suit", label: "Nizami Suit", navLabel: "Nizami Suits", img: nizamiImg, legacy: cat(20) },
+  { slug: "concept-saree", label: "Concept Saree", navLabel: "Concept Sarees", img: conceptImg, legacy: cat(21) },
+  { slug: "long-coat", label: "Long Coat", navLabel: "Long Coats", img: longCoatImg, pos: "38% 30%", legacy: cat(22, "accessories") },
+  { slug: "contemporary-fashion", label: "Contemporary Fashion", navLabel: "Contemporary Fashion", img: contemporaryImg, legacy: cat(23) },
 ];
 
-const cat = (id: number, path = "indian-couture") => s(`/category/${path}?subcategory=${id}`);
-export const categories = {
-  saree: cat(18),
-  lehenga: cat(19),
-  nizami: cat(20),
-  concept: cat(21),
-  longCoat: cat(22, "accessories"),
-  contemporary: cat(23),
-};
+// Collection names on the live site, used only until the store supplies its own collections.
+export const legacyCollections = [
+  { title: "Aurora", handle: "aurora" },
+  { title: "Time's Fashion Week", handle: "times-fashion-week" },
+  { title: "Enore", handle: "enore" },
+  { title: "Bahaar", handle: "bahaar" },
+  { title: "Avyanna", handle: "avyanna" },
+  { title: "Dubai Fashion Show", handle: "dubai-fashion-show" },
+];
 
-export const productUrl = (slug: string) => s(`/product/${slug}`);
+// Store collections that are categories or merchandising lists, not editorial collections.
+export const SPECIAL_HANDLES = new Set(["all", "frontpage", "homepage", "signature", ...categories.map((c) => c.slug)]);
+export const HOMEPAGE_COLLECTION = "homepage";
+export const SIGNATURE_COLLECTION = "signature";
+
+export const href = {
+  shop: () => (storeConnected ? "/shop" : legacy("/category/indian-couture")),
+  category: (c: Category) => (storeConnected ? `/category/${c.slug}` : c.legacy),
+  collections: () => (storeConnected ? "/collections" : legacy("/collections")),
+  collection: (handle: string) => (storeConnected ? `/collections/${handle}` : legacy(`/collections/${handle}`)),
+  product: (handle: string) => (storeConnected ? `/products/${handle}` : legacy(`/product/${handle}`)),
+  bag: () => (storeConnected ? "/bag" : legacy("/cart")),
+  wishlist: () => (storeConnected ? "/wishlist" : legacy("/wishlist")),
+};

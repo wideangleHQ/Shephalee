@@ -6,9 +6,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/lib/price.test.mjs"
   },
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
     "next": "^15.5.28",
     "react": "^19.3.1",

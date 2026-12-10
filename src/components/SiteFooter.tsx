@@ -1,46 +1,72 @@
 import Image from "next/image";
+import Link from "next/link";
 import logo from "@/assets/Logo Full.png";
-import { nav, social } from "@/lib/site";
+import { getCollections, getPolicies, storeConnected } from "@/lib/shopify";
+import { categories, href, legacyCollections, LEGACY, pages, social, SPECIAL_HANDLES } from "@/lib/site";
 
 // The live site's newsletter field has no working endpoint, so the form only
 // renders once a real one is configured.
 const newsletterAction = process.env.NEXT_PUBLIC_NEWSLETTER_ACTION;
 
-const columns = [
-  {
-    title: "Shop",
-    links: [
-      { label: "Indian Couture", href: nav.couture },
-      { label: "Collections", href: nav.collections },
-      { label: "Bespoke", href: nav.bespoke },
-    ],
-  },
-  {
-    title: "House",
-    links: [
-      { label: "Our Story", href: nav.story },
-      { label: "Our Fashion Statement", href: nav.fashionStatement },
-      { label: "Blog", href: nav.blog },
-    ],
-  },
-  {
-    title: "Assistance",
-    links: [
-      { label: "Contact Us", href: nav.contact },
-      { label: "WhatsApp +91 77359 64445", href: social.whatsapp },
-      { label: "Returns & Exchanges", href: nav.returns },
-      { label: "Privacy Policy", href: nav.privacy },
-      { label: "Terms & Conditions", href: nav.terms },
-    ],
-  },
-];
+// Store-managed policies when connected (only those that exist); otherwise the live site's policy pages.
+async function policyLinks() {
+  if (!storeConnected) {
+    return [
+      { label: "Returns & Exchanges", href: `${LEGACY}/returns-and-exchanges` },
+      { label: "Privacy Policy", href: `${LEGACY}/privacy-policy` },
+      { label: "Terms & Conditions", href: `${LEGACY}/terms-and-conditions` },
+    ];
+  }
+  try {
+    return Object.values(await getPolicies())
+      .filter((p) => p !== null)
+      .map((p) => ({ label: p.title, href: `/policies/${p.handle}` }));
+  } catch {
+    return [];
+  }
+}
 
-export default function SiteFooter() {
+async function collectionLinks() {
+  const list = storeConnected
+    ? (await getCollections().catch(() => [])).filter((c) => !SPECIAL_HANDLES.has(c.handle))
+    : legacyCollections;
+  return list.slice(0, 6).map((c) => ({ label: c.title, href: href.collection(c.handle) }));
+}
+
+export default async function SiteFooter() {
+  const columns = [
+    {
+      title: "Shop",
+      links: [{ label: "Shop All", href: href.shop() }, ...categories.map((c) => ({ label: c.navLabel, href: href.category(c) }))],
+    },
+    {
+      title: "Collections",
+      links: [...(await collectionLinks()), { label: "All collections", href: href.collections() }],
+    },
+    {
+      title: "House",
+      links: [
+        { label: "Our Story", href: pages.story },
+        { label: "Our Fashion Statement", href: pages.fashionStatement },
+        { label: "Journal", href: pages.journal },
+      ],
+    },
+    {
+      title: "Assistance",
+      links: [
+        { label: "Contact Us", href: pages.contact },
+        { label: "Bespoke", href: pages.bespoke },
+        { label: "WhatsApp +91 77359 64445", href: social.whatsapp },
+        ...(await policyLinks()),
+      ],
+    },
+  ];
+
   return (
     <footer className="footer">
       <div className="footer-top">
         <div className="footer-brand">
-          <Image src={logo} alt="SHEPHALEE" sizes="200px" style={{ width: 200, height: "auto" }} />
+          <Image src={logo} alt="SHEPHALEE" sizes="200px" style={{ width: 190, height: "auto" }} />
           <p>
             Shephalee began as an effect of deliberations, dialogue, sheer passion, and a thirst to
             showcase our handwoven fabrics to the world in a new avatar.
@@ -49,17 +75,17 @@ export default function SiteFooter() {
 
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
-            <h3 className="label">{c.title}</h3>
+            <h2 className="label">{c.title}</h2>
             <ul>
               {c.links.map((l) => (
-                <li key={l.label}><a href={l.href}>{l.label}</a></li>
+                <li key={l.label}><Link href={l.href}>{l.label}</Link></li>
               ))}
             </ul>
           </nav>
         ))}
 
         <div className="footer-news">
-          <h3 className="label">Newsletter</h3>
+          <h2 className="label">Newsletter</h2>
           {newsletterAction ? (
             <form action={newsletterAction} method="post" className="news-form">
               <label htmlFor="sub_email" className="sr-only">Email address</label>

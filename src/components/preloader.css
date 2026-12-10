@@ -1,0 +1,192 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@400;500&family=Noto+Serif+Bengali:wght@400;500&family=Noto+Serif+Oriya:wght@400;500&family=Noto+Serif+Telugu:wght@400;500&family=Noto+Serif+Tamil:wght@400;500&family=Noto+Serif+Kannada:wght@400;500&family=Noto+Serif+Malayalam:wght@400;500&family=Noto+Serif+Gujarati:wght@400;500&display=swap");
+
+/* Preloader — "One Name. Many Languages. One Identity." */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--color-ivory);
+  overflow: hidden;
+  transition: opacity 0.55s var(--ease), visibility 0s linear 0.55s;
+  /* Safety net: never block the page for more than ~4.2s */
+  animation: preloader-out 0.5s var(--ease) 4.2s forwards;
+}
+
+html[data-preloader="done"] .preloader,
+.preloader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-preloader="skip"] .preloader {
+  display: none !important;
+}
+
+/* Background dancers pattern: ultra-subtle heritage texture */
+.preloader-dancers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  width: 100%;
+  height: clamp(140px, 24vh, 220px);
+  transform: translateY(-50%);
+  background-image: url("../assets/Patterns/dancers.png");
+  background-repeat: repeat-x;
+  background-position: center;
+  background-size: auto 100%;
+  mix-blend-mode: multiply;
+  opacity: 0.045;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Traditional geometric pattern band at bottom */
+.preloader-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  bottom: clamp(24px, 5vh, 48px);
+  height: 22px;
+  background-image: url("../assets/Patterns/band-tile.png");
+  background-repeat: repeat-x;
+  background-position: left center;
+  background-size: auto 100%;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.preloader-content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  width: 100%;
+  max-width: 600px;
+  min-height: 260px;
+  padding: 0 var(--gutter);
+}
+
+.preloader-multilingual,
+.preloader-identity {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.preloader-multilingual {
+  transition: opacity 0.3s ease;
+}
+
+.preloader-multilingual.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-multilingual.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.preloader-script-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  animation: script-fade 0.32s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+  will-change: opacity;
+}
+
+.preloader-script {
+  font-family:
+    "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Oriya", "Noto Serif Odia",
+    "Noto Serif Telugu", "Noto Serif Tamil", "Noto Serif Kannada", "Noto Serif Malayalam",
+    "Noto Serif Gujarati", "Nirmala UI", "Bangla Sangam MN", "Oriya Sangam MN",
+    "Telugu Sangam MN", "Tamil Sangam MN", "Kannada Sangam MN", "Malayalam Sangam MN",
+    "Gujarati Sangam MN", serif, system-ui;
+  font-size: clamp(2.4rem, 6vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--color-espresso);
+  letter-spacing: 0.02em;
+  text-align: center;
+  display: block;
+}
+
+@keyframes script-fade {
+  0% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.preloader-identity {
+  transition: opacity 0.4s ease;
+}
+
+.preloader-identity.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-identity.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.preloader-emblem {
+  width: clamp(96px, 11vw, 132px);
+  height: auto;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.preloader-identity.is-visible .preloader-emblem {
+  opacity: 1;
+}
+
+.preloader-wordmark {
+  width: clamp(180px, 20vw, 240px);
+  height: auto;
+  margin-top: 20px;
+  opacity: 0;
+  transition: opacity 0.45s ease 0.2s;
+}
+
+.preloader-identity.is-visible .preloader-wordmark {
+  opacity: 1;
+}
+
+@keyframes preloader-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preloader { display: none !important; }
+}
