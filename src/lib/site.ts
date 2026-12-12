@@ -31,12 +31,12 @@ export const social = {
 export type Category = { slug: string; label: string; navLabel: string; img: StaticImageData; pos?: string; legacy: string };
 const cat = (id: number, path = "indian-couture") => legacy(`/category/${path}?subcategory=${id}`);
 export const categories: Category[] = [
-  { slug: "saree", label: "Saree", navLabel: "Sarees", img: sareeImg, legacy: cat(18) },
-  { slug: "lehenga", label: "Lehenga", navLabel: "Lehengas", img: lehengaImg, legacy: cat(19) },
-  { slug: "nizami-suit", label: "Nizami Suit", navLabel: "Nizami Suits", img: nizamiImg, legacy: cat(20) },
-  { slug: "concept-saree", label: "Concept Saree", navLabel: "Concept Sarees", img: conceptImg, legacy: cat(21) },
-  { slug: "long-coat", label: "Long Coat", navLabel: "Long Coats", img: longCoatImg, pos: "38% 30%", legacy: cat(22, "accessories") },
-  { slug: "contemporary-fashion", label: "Contemporary Fashion", navLabel: "Contemporary Fashion", img: contemporaryImg, legacy: cat(23) },
+  { slug: "saree", label: "Saree", navLabel: "Sarees", img: sareeImg, pos: "54% 35%", legacy: cat(18) },
+  { slug: "lehenga", label: "Lehenga", navLabel: "Lehengas", img: lehengaImg, pos: "50% 30%", legacy: cat(19) },
+  { slug: "nizami-suit", label: "Nizami Suit", navLabel: "Nizami Suits", img: nizamiImg, pos: "50% 62%", legacy: cat(20) },
+  { slug: "concept-saree", label: "Concept Saree", navLabel: "Concept Sarees", img: conceptImg, pos: "46% 52%", legacy: cat(21) },
+  { slug: "long-coat", label: "Long Coat", navLabel: "Long Coats", img: longCoatImg, pos: "38% 20%", legacy: cat(22, "accessories") },
+  { slug: "contemporary-fashion", label: "Contemporary Fashion", navLabel: "Contemporary Fashion", img: contemporaryImg, pos: "52% 24%", legacy: cat(23) },
 ];
 
 // Collection names on the live site, used only until the store supplies its own collections.

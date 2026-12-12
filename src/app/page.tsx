@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import CraftVideoSlider from "@/components/CraftVideoSlider";
 import Preloader from "@/components/Preloader";
 import { fromShopify, ProductGrid, type CardData } from "@/components/ProductCard";
 import { getArticles, getCollectionProducts, getCollections, storeConnected } from "@/lib/shopify";
 import { campaign, editorial, featuredCollections, legacyProducts, textiles, type Photo } from "@/lib/homepage";
 import { categories, href, HOMEPAGE_COLLECTION, pages, SIGNATURE_COLLECTION, social, SPECIAL_HANDLES } from "@/lib/site";
+import { craftVideos } from "@/lib/videos";
 
 type Selection = { title: string; products: CardData[] };
 type Feature = {
@@ -84,6 +86,7 @@ function Products({ id, selection }: { id: string; selection: Selection }) {
 
 export default async function Home() {
   const { features, selected, signature, articles } = await loadHome();
+  const heroCollection = features[0] ?? featuredCollections[0];
   const saree = categories.find((c) => c.slug === "saree")!;
   const lehenga = categories.find((c) => c.slug === "lehenga")!;
   const concept = categories.find((c) => c.slug === "concept-saree")!;
@@ -98,9 +101,8 @@ export default async function Home() {
           <Picture photo={campaign.hero} sizes="100vw" priority />
         </div>
         <div className="hero-copy">
-          <h1 id="hero-title" className="display">Timeless traditions of spellbound craftsmanship</h1>
-          <p>Experience the best kept secrets of India through unparalleled hand-molded artistry.</p>
-          <Link className="btn btn-light" href={href.shop()}>Discover Indian couture</Link>
+          <h1 id="hero-title" className="display">{heroCollection.title}</h1>
+          <Link className="btn btn-light" href={href.collection(heroCollection.handle)}>Discover</Link>
         </div>
       </section>
 
@@ -119,7 +121,7 @@ export default async function Home() {
                     alt=""
                     fill
                     placeholder="blur"
-                    sizes="(min-width: 640px) 32vw, 48vw"
+                    sizes="(min-width: 1024px) 16vw, (min-width: 640px) 32vw, 48vw"
                     className="cover zoom"
                     style={{ objectPosition: c.pos ?? "50% 25%" }}
                   />
@@ -131,7 +133,10 @@ export default async function Home() {
         </ul>
       </section>
 
-      {/* 03 — Featured collections */}
+      {/* 03 — Editorial vertical video slider */}
+      <CraftVideoSlider videos={craftVideos} />
+
+      {/* 04 — Featured collections */}
       {features.length > 0 && (
         <section className="features" aria-labelledby="col-title">
           <div className="section-head">
