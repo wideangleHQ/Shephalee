@@ -25,10 +25,12 @@ export default function CraftVideoSlider({ videos }: { videos: CraftVideo[] }) {
     setCanNext((n) => (n === next ? n : next));
   }, []);
 
+  // Only one video plays at a time: the first card that is mostly in view.
   const syncPlayback = useCallback(() => {
+    const active = visibleCardsRef.current.size ? Math.min(...visibleCardsRef.current) : -1;
     videoRefs.current.forEach((el, idx) => {
       if (!el) return;
-      if (sectionInViewRef.current && !reducedMotionRef.current && visibleCardsRef.current.has(idx)) {
+      if (sectionInViewRef.current && !reducedMotionRef.current && idx === active) {
         const playPromise = el.play();
         if (playPromise !== undefined) {
           playPromise.catch(() => {});
@@ -185,11 +187,10 @@ export default function CraftVideoSlider({ videos }: { videos: CraftVideo[] }) {
                     videoRefs.current[idx] = el;
                   }}
                   src={isReady ? `${v.src}#t=0.1` : undefined}
-                  autoPlay={isReady}
                   muted
                   playsInline
                   loop
-                  preload={isReady ? "auto" : "none"}
+                  preload={isReady ? "metadata" : "none"}
                   aria-label={v.label}
                   className="craft-video-media"
                   style={v.pos ? { objectPosition: v.pos } : undefined}

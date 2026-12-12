@@ -8,9 +8,6 @@ import { LEGACY } from "./site";
 import heroImg from "@/assets/Slideshow/17280265262.jpg";
 import candleImg from "@/assets/Slideshow/17280265664.jpg";
 import chairImg from "@/assets/Slideshow/17280265653.jpg";
-import daybedImg from "@/assets/Slideshow/17280265502.jpg";
-import balconyImg from "@/assets/Slideshow/17280265363.jpg";
-import purpleImg from "@/assets/Slideshow/17280265835.jpg";
 import shems294 from "@/assets/1698834343151.jpg";
 import shems295 from "@/assets/1694518900SHEMS295 (1).jpg";
 import shems237 from "@/assets/1698313131SHEMS237 (1).jpg";
@@ -18,15 +15,12 @@ import sheti018 from "@/assets/1694170411SHETI018 (1).jpg";
 
 export type Photo = { img: StaticImageData; alt: string; pos?: string; placeholder?: boolean };
 
-export const campaign: Record<"hero" | "feature", Photo> = {
+export const campaign: Record<"hero", Photo> = {
   hero: { img: heroImg, alt: "Two women in handwoven silk sarees with gold jewellery, standing in a heritage room", pos: "56% 30%" },
-  feature: { img: daybedImg, alt: "A woman reclining on a daybed in an ivory and gold floral silk saree", pos: "40% 20%" },
 };
 
-export const editorial: Record<"craft" | "house" | "connect", Photo> = {
+export const editorial: Record<"craft", Photo> = {
   craft: { img: chairImg, alt: "A woman seated in a planter's chair wearing a turquoise and tangerine handwoven silk saree", pos: "56% 50%" },
-  house: { img: purpleImg, alt: "A woman in a magenta and black handwoven saree seated in a yellow room", pos: "66% 40%" },
-  connect: { img: balconyImg, alt: "Two women laughing on a balcony in violet and apricot silk sarees", pos: "50% 40%" },
 };
 
 // Used until the store supplies collections. Descriptions appear only where one has been verified.
