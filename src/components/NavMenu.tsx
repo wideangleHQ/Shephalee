@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-export type NavLink = { label: string; href: string };
+export type NavLink = { label: string; href: string; sublinks?: NavLink[] };
 export type NavItem = NavLink | { label: string; children: NavLink[]; viewAll?: NavLink };
 
 // Desktop primary navigation. Dropdowns open on hover, click/tap or keyboard; Escape and outside clicks close them.

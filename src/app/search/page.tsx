@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import ListingView, { type Params } from "@/components/ListingView";
-import { parseFilters, parseSort, searchCollections, searchProducts } from "@/lib/shopify";
+import { storeConnected, parseFilters, parseSort, searchCollections, searchProducts } from "@/lib/shopify";
+import { LEGACY } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Search — SHEPHALEE", robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Params> }) {
+  if (!storeConnected) redirect(LEGACY);
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const sort = parseSort(params.sort);

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import ListingView, { type Params } from "@/components/ListingView";
-import { getAllProducts, getCollectionProducts, parseFilters, parseSort } from "@/lib/shopify";
+import { getAllProducts, getCollectionProducts, parseFilters, parseSort, storeConnected } from "@/lib/shopify";
+import { href } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Shop All — SHEPHALEE",
@@ -8,6 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<Params> }) {
+  // Mirrors shop/layout: the page renders on its own too, so it must not reach the store unconnected.
+  if (!storeConnected) redirect(href.shop());
   const params = await searchParams;
   const sort = parseSort(params.sort);
   const after = typeof params.after === "string" ? params.after : undefined;

@@ -11,9 +11,9 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
 
   return (
     <>
-      <button type="button" className="menu-toggle" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
+      <button type="button" className="menu-toggle" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog" aria-label="Open menu">
         <span className="menu-bars" aria-hidden="true" />
-        Menu
+        <span className="menu-label">Menu</span>
       </button>
       <dialog ref={dialog} className="drawer" aria-label="Menu" onClick={(e) => e.target === dialog.current && close()}>
         <div className="drawer-inner">
@@ -35,9 +35,20 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
                   <details>
                     <summary>{item.label}</summary>
                     <ul>
-                      {item.children.map((c) => (
-                        <li key={c.href}><Link href={c.href} onClick={close}>{c.label}</Link></li>
-                      ))}
+                      {item.children.map((c) =>
+                        c.sublinks ? (
+                          <li key={c.label} className="drawer-subgroup">
+                            <span className="drawer-subhead">{c.label}</span>
+                            <ul>
+                              {c.sublinks.map((sub) => (
+                                <li key={sub.href}><Link href={sub.href} onClick={close}>{sub.label}</Link></li>
+                              ))}
+                            </ul>
+                          </li>
+                        ) : (
+                          <li key={c.href}><Link href={c.href} onClick={close}>{c.label}</Link></li>
+                        ),
+                      )}
                       {item.viewAll && (
                         <li><Link href={item.viewAll.href} onClick={close}>{item.viewAll.label}</Link></li>
                       )}
