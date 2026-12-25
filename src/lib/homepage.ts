@@ -3,30 +3,91 @@
 // Category photos live with the categories in site.ts.
 import type { StaticImageData } from "next/image";
 import type { CardData } from "@/components/ProductCard";
-import { LEGACY } from "./site";
+import { categories, href, LEGACY } from "./site";
 
-import heroImg from "@/assets/Slideshow/17280265262.jpg";
-import candleImg from "@/assets/Slideshow/17280265664.jpg";
-import chairImg from "@/assets/Slideshow/17280265653.jpg";
-import daybedImg from "@/assets/Slideshow/17280265502.jpg";
-import balconyImg from "@/assets/Slideshow/17280265363.jpg";
-import purpleImg from "@/assets/Slideshow/17280265835.jpg";
+import heroDesktop1 from "@/assets/Hero Banner/Hero-Background-1.png";
+import heroDesktop2 from "@/assets/Hero Banner/Hero-Background-2.png";
+import heroDesktop3 from "@/assets/Hero Banner/Hero-Background-3.png";
+import heroDesktop4 from "@/assets/Hero Banner/Hero-Background-4.png";
+import heroMobile1 from "@/assets/Hero Banner/Shephalee-Hero-Mobile-1.png";
+import heroMobile2 from "@/assets/Hero Banner/Shephalee-Hero-Mobile 2.png";
+import heroMobile3 from "@/assets/Hero Banner/Shephalee-Hero-Mobile 3.png";
+import heroMobile4 from "@/assets/Hero Banner/Shephalee-Hero-Mobile 4.png";
+import storeImg from "@/assets/Store/Store Image.webp";
+import sareeImg from "@/assets/Categories/Saree.jpg";
 import shems294 from "@/assets/1698834343151.jpg";
 import shems295 from "@/assets/1694518900SHEMS295 (1).jpg";
 import shems237 from "@/assets/1698313131SHEMS237 (1).jpg";
 import sheti018 from "@/assets/1694170411SHETI018 (1).jpg";
+import ivoryTribalImg from "@/assets/Products/ivory-tribal-pattern-silk-saree.jpg";
+import maroonPattachitraImg from "@/assets/Products/maroon-pattachitra-art-ivory-tussar-silk.jpg";
 
 export type Photo = { img: StaticImageData; alt: string; pos?: string; placeholder?: boolean };
+export type HeroSlide = {
+  id: string;
+  desktop: StaticImageData;
+  mobile: StaticImageData;
+  alt: string;
+  href: string;
+  ctaLabel: string;
+  desktopPos?: string;
+  mobilePos?: string;
+};
 
-export const campaign: Record<"hero" | "feature", Photo> = {
-  hero: { img: heroImg, alt: "Two women in handwoven silk sarees with gold jewellery, standing in a heritage room", pos: "56% 30%" },
-  feature: { img: daybedImg, alt: "A woman reclining on a daybed in an ivory and gold floral silk saree", pos: "40% 20%" },
+const sareeCat = categories.find((c) => c.slug === "saree")!;
+const lehengaCat = categories.find((c) => c.slug === "lehenga")!;
+
+export const heroSlides: HeroSlide[] = [
+  {
+    id: "elegance-woven-in-time",
+    desktop: heroDesktop1,
+    mobile: heroMobile1,
+    alt: "Elegance, Woven in Time — three women draped in handwoven crimson and gold silk sarees",
+    href: href.category(sareeCat),
+    ctaLabel: "Explore",
+    desktopPos: "50% 45%",
+    mobilePos: "50% 35%",
+  },
+  {
+    id: "nature-woven-in-elegance",
+    desktop: heroDesktop2,
+    mobile: heroMobile2,
+    alt: "Nature, Woven in Elegance — woman draped in a rose-terracotta pure Tussar silk saree",
+    href: href.category(sareeCat),
+    ctaLabel: "Explore",
+    desktopPos: "55% 40%",
+    mobilePos: "50% 35%",
+  },
+  {
+    id: "art-of-timeless-heritage",
+    desktop: heroDesktop3,
+    mobile: heroMobile3,
+    alt: "The Art of Timeless Heritage — woman in an olive and gold handwoven silk lehenga on sandstone steps",
+    href: href.category(lehengaCat),
+    ctaLabel: "Explore",
+    desktopPos: "55% 35%",
+    mobilePos: "50% 30%",
+  },
+  {
+    id: "beauty-of-becoming",
+    desktop: heroDesktop4,
+    mobile: heroMobile4,
+    alt: "The Beauty of Becoming — woman in an ivory and gold handwoven silk saree",
+    href: href.category(sareeCat),
+    ctaLabel: "Explore",
+    desktopPos: "55% 40%",
+    mobilePos: "50% 35%",
+  },
+];
+
+export const campaign: Record<"feature", Photo> = {
+  feature: { img: sareeImg, alt: "A woman draped in a handwoven green and crimson silk saree", pos: "50% 30%" },
 };
 
 export const editorial: Record<"craft" | "house" | "connect", Photo> = {
-  craft: { img: chairImg, alt: "A woman seated in a planter's chair wearing a turquoise and tangerine handwoven silk saree", pos: "56% 50%" },
-  house: { img: purpleImg, alt: "A woman in a magenta and black handwoven saree seated in a yellow room", pos: "66% 40%" },
-  connect: { img: balconyImg, alt: "Two women laughing on a balcony in violet and apricot silk sarees", pos: "50% 40%" },
+  craft: { img: sheti018, alt: "Close-up detail of vibrant handwoven tangerine tissue silk saree", pos: "50% 25%" },
+  house: { img: storeImg, alt: "The house of Shephalee boutique", pos: "50% 50%" },
+  connect: { img: shems237, alt: "A woman in a magenta and golden pure silk saree", pos: "50% 25%" },
 };
 
 // Used until the store supplies collections. Descriptions appear only where one has been verified.
@@ -40,7 +101,24 @@ export const featuredCollections: { handle: string; title: string; description?:
   {
     handle: "aurora",
     title: "Aurora",
-    photo: { img: candleImg, alt: "A woman in an ivory silk saree with a green and maroon border", pos: "52% 40%", placeholder: true },
+    photo: { img: shems294, alt: "Tangerine touch pastel pink designer pure silk saree", pos: "50% 25%", placeholder: true },
+  },
+];
+
+export const latestEditProducts = [
+  {
+    href: href.category(sareeCat),
+    title: "Ivory Tribal Pattern Silk Saree",
+    detail: "Handwoven Silk Saree",
+    available: true,
+    image: { src: ivoryTribalImg, alt: "Ivory Tribal Pattern Silk Saree" },
+  },
+  {
+    href: href.category(sareeCat),
+    title: "Maroon Pattachitra Art Ivory Tussar Silk",
+    detail: "Hand-Painted Tussar Silk",
+    available: true,
+    image: { src: maroonPattachitraImg, alt: "Maroon Pattachitra Art Ivory Tussar Silk" },
   },
 ];
 

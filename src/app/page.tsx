@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import CraftVideoSlider from "@/components/CraftVideoSlider";
+import HeroSlideshow from "@/components/HeroSlideshow";
 import LatestEditCarousel from "@/components/LatestEditCarousel";
 import Preloader from "@/components/Preloader";
+import ServiceBenefits from "@/components/ServiceBenefits";
 import { fromShopify, ProductGrid, type CardData } from "@/components/ProductCard";
-import { getAllProducts, getArticles, getCollectionProducts, getCollections, storeConnected } from "@/lib/shopify";
-import { campaign, editorial, featuredCollections, legacyProducts, textiles, type Photo } from "@/lib/homepage";
-import { categories, href, pages, SIGNATURE_COLLECTION, social, SPECIAL_HANDLES } from "@/lib/site";
+import { getAllProducts, getArticles, getCollectionProducts, storeConnected } from "@/lib/shopify";
+import { campaign, editorial, heroSlides, latestEditProducts, textiles, type Photo } from "@/lib/homepage";
+import { categories, href, pages, SIGNATURE_COLLECTION, social } from "@/lib/site";
 import { craftVideos } from "@/lib/videos";
 
 type Selection = { title: string; products: CardData[] };
@@ -15,16 +17,14 @@ type Selection = { title: string; products: CardData[] };
 async function loadHome() {
   if (!storeConnected) {
     return {
-      heroCollection: { handle: featuredCollections[0].handle, title: featuredCollections[0].title },
-      latest: legacyProducts.filter((p) => p.available),
+      latest: latestEditProducts,
       signature: null as Selection | null,
       articles: [],
     };
   }
 
   const eight = () => ({ sort: "featured" as const, filters: [], first: 8 });
-  const [collections, newest, signature, articles] = await Promise.all([
-    getCollections().catch(() => []),
+  const [newest, signature, articles] = await Promise.all([
     getAllProducts({ sort: "newest" }).catch(() => null),
     getCollectionProducts(SIGNATURE_COLLECTION, eight()).catch(() => null),
     getArticles().catch(() => []),
@@ -34,12 +34,8 @@ async function loadHome() {
   const latest = (newest?.products ?? [])
     .filter((p) => p.availableForSale)
     .map(fromShopify);
-  const firstCollection = collections.find((c) => !SPECIAL_HANDLES.has(c.handle) && c.image);
 
   return {
-    heroCollection: firstCollection
-      ? { handle: firstCollection.handle, title: firstCollection.title }
-      : { handle: featuredCollections[0].handle, title: featuredCollections[0].title },
     latest,
     signature: distinct.length >= 2 ? { title: signature!.title, products: distinct.slice(0, 4).map(fromShopify) } : null,
     articles,
@@ -75,7 +71,7 @@ function Products({ id, selection }: { id: string; selection: Selection }) {
 }
 
 export default async function Home() {
-  const { heroCollection, latest, signature, articles } = await loadHome();
+  const { latest, signature, articles } = await loadHome();
   const saree = categories.find((c) => c.slug === "saree")!;
   const lehenga = categories.find((c) => c.slug === "lehenga")!;
   const concept = categories.find((c) => c.slug === "concept-saree")!;
@@ -85,14 +81,8 @@ export default async function Home() {
       <Preloader />
 
       {/* 01 — Campaign hero */}
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-media">
-          <Picture photo={campaign.hero} sizes="100vw" priority />
-        </div>
-        <div className="hero-copy">
-          <h1 id="hero-title" className="display">{heroCollection.title}</h1>
-          <Link className="btn btn-light" href={href.collection(heroCollection.handle)}>Discover</Link>
-        </div>
+      <section className="hero" aria-label="Campaign showcase">
+        <HeroSlideshow slides={heroSlides} />
       </section>
 
       {/* 02 — Categories */}
@@ -127,6 +117,8 @@ export default async function Home() {
 
       {/* 04 — The Latest Edit */}
       <LatestEditCarousel products={latest} />
+
+      <ServiceBenefits />
 
       {/* 05 — Craft */}
       <section className="section split" aria-labelledby="craft-title">

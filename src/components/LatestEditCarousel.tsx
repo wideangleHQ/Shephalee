@@ -6,9 +6,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/price";
 import type { CardData } from "./ProductCard";
 
-const CARD_SIZES = "(min-width: 1280px) 31vw, (min-width: 1024px) 42vw, (min-width: 640px) 46vw, 135vw";
+const CARD_SIZES = "(min-width: 640px) 48vw, 92vw";
 
-export default function LatestEditCarousel({ products }: { products: CardData[] }) {
+export type LatestEditItem = Omit<CardData, "price"> & {
+  price?: CardData["price"] | null;
+  detail?: string;
+};
+
+export default function LatestEditCarousel({ products }: { products: LatestEditItem[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const reducedMotionRef = useRef(false);
   const [canPrev, setCanPrev] = useState(false);
@@ -102,34 +107,35 @@ export default function LatestEditCarousel({ products }: { products: CardData[] 
               <li key={p.href} className="latest-card">
                 <Anchor href={p.href} className="latest-card-link">
                   <span className={`latest-card-media${p.image2 ? " has-alt" : ""}`}>
-                    {p.image ? (
-                      <>
-                        <Image
-                          src={p.image.src}
-                          alt={p.image.alt}
-                          fill
-                          sizes={CARD_SIZES}
-                          priority={idx < 3}
-                          className="latest-card-img"
-                        />
-                        {p.image2 && (
+                      {p.image ? (
+                        <>
                           <Image
-                            src={p.image2.src}
-                            alt=""
+                            src={p.image.src}
+                            alt={p.image.alt}
                             fill
                             sizes={CARD_SIZES}
-                            className="latest-card-img latest-card-img-alt"
+                            priority={idx < 2}
+                            className="latest-card-img"
                           />
-                        )}
-                      </>
-                    ) : (
-                      <span className="card-noimg">Image coming soon</span>
-                    )}
-                  </span>
-                  <span className="latest-card-info">
-                    <span className="latest-card-title">{p.title}</span>
-                    <span className="latest-card-price">{formatMoney(p.price.amount, p.price.currencyCode)}</span>
-                  </span>
+                          {p.image2 && (
+                            <Image
+                              src={p.image2.src}
+                              alt=""
+                              fill
+                              sizes={CARD_SIZES}
+                              className="latest-card-img latest-card-img-alt"
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <span className="card-noimg">Image coming soon</span>
+                      )}
+                      <span className="latest-card-info">
+                        <span className="latest-card-title">{p.title}</span>
+                        {p.detail && <span className="latest-card-detail">{p.detail}</span>}
+                        {p.price && <span className="latest-card-price">{formatMoney(p.price.amount, p.price.currencyCode)}</span>}
+                      </span>
+                    </span>
                 </Anchor>
               </li>
             );
