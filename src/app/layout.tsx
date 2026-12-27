@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
+import MobileBottomNav from "@/components/MobileBottomNav";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { accountUrl, storeConnected } from "@/lib/shopify";
+import { href, LEGACY } from "@/lib/site";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -37,6 +40,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <MobileBottomNav
+          shopHref={href.shop()}
+          bagHref={href.bag()}
+          accountHref={accountUrl ?? `${LEGACY}/profile`}
+          live={storeConnected}
+        />
       </body>
     </html>
   );

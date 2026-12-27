@@ -1,8 +1,38 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
 import { craftVideos } from "@/lib/videos";
+
+// Browsers abort range requests constantly (seeking, pausing). Destroy the file stream when that happens,
+// otherwise Node pushes into a closed controller and throws an uncaught ERR_INVALID_STATE.
+function toWeb(filePath: string, signal: AbortSignal, opts?: { start: number; end: number }) {
+  const file = createReadStream(filePath, opts);
+  signal.addEventListener("abort", () => file.destroy(), { once: true });
+  return new ReadableStream({
+    start(controller) {
+      file.on("data", (chunk) => {
+        try {
+          controller.enqueue(new Uint8Array(chunk as Buffer));
+        } catch {
+          file.destroy();
+        }
+      });
+      file.on("end", () => {
+        try {
+          controller.close();
+        } catch {}
+      });
+      file.on("error", () => {
+        try {
+          controller.error(new Error("read failed"));
+        } catch {}
+      });
+    },
+    cancel() {
+      file.destroy();
+    },
+  });
+}
 
 const VIDEOS_DIR = path.join(process.cwd(), "src", "assets", "Vertical Videos");
 const VIDEO_MAP = new Map(craftVideos.map((v) => [v.id, v.file]));
@@ -34,7 +64,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       });
     }
 
-    const stream = Readable.toWeb(createReadStream(filePath, { start, end })) as ReadableStream;
+    const stream = toWeb(filePath, req.signal, { start, end });
     return new Response(stream, {
       status: 206,
       headers: {
@@ -47,7 +77,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     });
   }
 
-  const stream = Readable.toWeb(createReadStream(filePath)) as ReadableStream;
+  const stream = toWeb(filePath, req.signal);
   return new Response(stream, {
     status: 200,
     headers: {

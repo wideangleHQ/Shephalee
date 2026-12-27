@@ -13,6 +13,7 @@ const legacyCategories: [string, string, string][] = [
 const config: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "cdn.shopify.com" }],
+    qualities: [70, 75, 85],
   },
   async redirects() {
     return [

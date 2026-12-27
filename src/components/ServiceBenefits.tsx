@@ -1,4 +1,5 @@
 import { storeConnected } from "@/lib/shopify";
+import BenefitsTrack, { type BenefitItem } from "./BenefitsTrack";
 
 // Icons: Phosphor Icons "thin" (package, coat-hanger, handbag), MIT License, (c) 2023 Phosphor Icons.
 // https://phosphoricons.com
@@ -10,11 +11,12 @@ const ICONS = {
 
 // Each claim is limited to what the store supports: it sells and ships, offers customisation by
 // appointment, and (once connected) checks out through Shopify.
-const benefits: { icon: keyof typeof ICONS; title: string; text: string }[] = [
-  { icon: "delivery", title: "Thoughtful delivery", text: "A seamless delivery experience, with care taken at every step." },
-  { icon: "styling", title: "Personal appointments", text: "Book an appointment with our team to customise your creation." },
+const benefits: BenefitItem[] = [
+  { id: "delivery", path: ICONS.delivery, title: "Thoughtful delivery", text: "A seamless delivery experience, with care taken at every step." },
+  { id: "styling", path: ICONS.styling, title: "Personal appointments", text: "Book an appointment with our team to customise your creation." },
   {
-    icon: "shopping",
+    id: "shopping",
+    path: ICONS.shopping,
     title: "Seamless shopping",
     text: storeConnected ? "Enjoy a considered and secure shopping experience." : "Enjoy a considered shopping experience.",
   },
@@ -24,17 +26,7 @@ export default function ServiceBenefits() {
   return (
     <section className="benefits" aria-labelledby="benefits-title">
       <h2 id="benefits-title" className="sr-only">Shopping with Shephalee</h2>
-      <ul>
-        {benefits.map((b) => (
-          <li key={b.icon}>
-            <svg viewBox="0 0 256 256" width="34" height="34" fill="currentColor" aria-hidden="true" focusable="false">
-              <path d={ICONS[b.icon]} />
-            </svg>
-            <h3>{b.title}</h3>
-            <p>{b.text}</p>
-          </li>
-        ))}
-      </ul>
+      <BenefitsTrack items={benefits} />
     </section>
   );
 }

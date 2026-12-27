@@ -4,7 +4,7 @@ import { flagship } from "@/lib/flagship";
 function Photo() {
   const { image, mobileImage, position } = flagship;
   if (!image) return <p className="flagship-placeholder">Store photograph to be added</p>;
-  const common = { alt: "The SHEPHALEE flagship store", sizes: "100vw" };
+  const common = { alt: "The SHEPHALEE flagship store in Bhubaneswar", sizes: "100vw" };
   const { props } = getImageProps({ ...common, src: image });
   const mobile = mobileImage ? getImageProps({ ...common, src: mobileImage }).props.srcSet : undefined;
   return (
@@ -21,7 +21,7 @@ export default function FlagshipStore() {
       <Photo />
       <div className="flagship-copy">
         <p className="flagship-eyebrow">Experience Shephalee</p>
-        <h2 id="flagship-title">A Place to Experience Shephalee</h2>
+        <h2 id="flagship-title">Visit Our Flagship Store in Bhubaneswar</h2>
         <p className="flagship-text">
           Discover our world of thoughtfully crafted creations and experience the details, textures and artistry in person.
         </p>

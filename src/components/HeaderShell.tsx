@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 type HeaderContextValue = {
@@ -17,19 +16,11 @@ export function useHeaderMenu() {
   return useContext(HeaderContext);
 }
 
-// Overlays the full-viewport campaign hero on the homepage unless a mega menu is expanded.
+// Solid white header with black text across all pages, expanding cleanly when a mega menu opens.
 export default function HeaderShell({ children }: { children: ReactNode }) {
-  const isHome = usePathname() === "/";
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
 
-  const classes = [
-    "site-header",
-    isHome && !activeMenu ? "is-overlay" : "",
-    isHome ? "is-home" : "",
-    activeMenu ? "is-expanded" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const classes = ["site-header", activeMenu ? "is-expanded" : ""].filter(Boolean).join(" ");
 
   return (
     <HeaderContext.Provider value={{ activeMenu, setActiveMenu }}>

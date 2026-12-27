@@ -1,13 +1,10 @@
-import Image from "next/image";
-import Link from "next/link";
-import logo from "@/assets/Logo Full.png";
-import wordmark from "@/assets/Logo Wordmark.png";
 import { campaign, editorial, featuredCollections, textiles } from "@/lib/homepage";
 import { accountUrl, getArticles, getCollections, storeConnected } from "@/lib/shopify";
 import { categories, href, legacyCollections, LEGACY, pages, SPECIAL_HANDLES } from "@/lib/site";
 import { HeaderNavWrapper, type MegaMenuData } from "./DesktopMegaNav";
 import HeaderCounts from "./HeaderCounts";
 import HeaderShell from "./HeaderShell";
+import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
 import type { NavItem } from "./NavMenu";
 
@@ -156,6 +153,7 @@ export default async function SiteHeader() {
         data={megaData}
         leftSlot={
           <MobileMenu
+            key="menu"
             items={mobileItems}
             search={storeConnected}
             utility={[
@@ -165,23 +163,8 @@ export default async function SiteHeader() {
             ]}
           />
         }
-        centerSlot={
-          <Link href="/" className="logo" aria-label="SHEPHALEE home">
-            <Image src={wordmark} alt="SHEPHALEE" priority sizes="(min-width: 1024px) 180px, 136px" className="logo-wordmark" />
-            <Image src={logo} alt="SHEPHALEE" priority sizes="(min-width: 1024px) 200px, 144px" className="logo-full" />
-          </Link>
-        }
-        rightUtilitySlot={
-          <ul className="header-utility" aria-label="Utility navigation">
-            <li className="hide-md">
-              <Link href="/search">Search</Link>
-            </li>
-            <li className="hide-md">
-              <a href={account}>Account</a>
-            </li>
-            <HeaderCounts wishlistHref={href.wishlist()} bagHref={href.bag()} live={storeConnected} />
-          </ul>
-        }
+        centerSlot={<Logo key="logo" />}
+        rightUtilitySlot={<HeaderCounts key="utility" accountHref={account} wishlistHref={href.wishlist()} bagHref={href.bag()} live={storeConnected} />}
       />
     </HeaderShell>
   );

@@ -104,7 +104,7 @@ export default function LatestEditCarousel({ products }: { products: LatestEditI
             const external = p.href.startsWith("http");
             const Anchor = external ? "a" : Link;
             return (
-              <li key={p.href} className="latest-card">
+              <li key={`${idx}-${p.href}`} className="latest-card">
                 <Anchor href={p.href} className="latest-card-link">
                   <span className={`latest-card-media${p.image2 ? " has-alt" : ""}`}>
                       {p.image ? (

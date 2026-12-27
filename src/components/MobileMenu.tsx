@@ -41,12 +41,12 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
                             <span className="drawer-subhead">{c.label}</span>
                             <ul>
                               {c.sublinks.map((sub) => (
-                                <li key={sub.href}><Link href={sub.href} onClick={close}>{sub.label}</Link></li>
+                                <li key={sub.label}><Link href={sub.href} onClick={close}>{sub.label}</Link></li>
                               ))}
                             </ul>
                           </li>
                         ) : (
-                          <li key={c.href}><Link href={c.href} onClick={close}>{c.label}</Link></li>
+                          <li key={c.label}><Link href={c.href} onClick={close}>{c.label}</Link></li>
                         ),
                       )}
                       {item.viewAll && (
