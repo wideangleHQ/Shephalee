@@ -10,12 +10,17 @@ import Preloader from "@/components/Preloader";
 import ServiceBenefits from "@/components/ServiceBenefits";
 import WorldCollections from "@/components/WorldCollections";
 import { fromShopify, ProductGrid, type CardData } from "@/components/ProductCard";
-import { getAllProducts, getArticles, getCollectionProducts, storeConnected } from "@/lib/shopify";
+import ShephaleeSelection from "@/components/ShephaleeSelection";
+import { buildSelection, type SelectionItem } from "@/lib/selection";
+import { getAllProducts, getArticles, getCollectionProducts, getSelectionProducts, storeConnected } from "@/lib/shopify";
 import { editorial, heroSlides, latestEditProducts, textiles, worldCollections, type Photo } from "@/lib/homepage";
 import { categories, href, pages, SIGNATURE_COLLECTION } from "@/lib/site";
 import { craftVideos } from "@/lib/videos";
 
 type Selection = { title: string; products: CardData[] };
+
+// The Latest Edit is a hand-picked pair rather than an automatic "newest" feed; order here is the display order.
+const LATEST_EDIT_HANDLES = ["maroon-pattachitra-art-ivory-tussar-silk", "ivory-tribal-pattern-silk-saree"];
 
 // Every section reads from the store when connected and is omitted when its data is missing.
 async function loadHome() {
@@ -24,25 +29,27 @@ async function loadHome() {
       latest: latestEditProducts,
       signature: null as Selection | null,
       articles: [],
+      selection: [] as SelectionItem[],
     };
   }
 
   const eight = () => ({ sort: "featured" as const, filters: [], first: 8 });
-  const [newest, signature, articles] = await Promise.all([
-    getAllProducts({ sort: "newest" }).catch(() => null),
+  const [newest, signature, articles, selectionProducts] = await Promise.all([
+    getAllProducts({ sort: "newest", first: 100 }).catch(() => null),
     getCollectionProducts(SIGNATURE_COLLECTION, eight()).catch(() => null),
     getArticles().catch(() => []),
+    getSelectionProducts().catch(() => []),
   ]);
 
   const distinct = signature?.products ?? [];
-  const latest = (newest?.products ?? [])
-    .filter((p) => p.availableForSale)
-    .map(fromShopify);
+  const byHandle = new Map((newest?.products ?? []).filter((p) => p.availableForSale).map((p) => [p.handle, p]));
+  const latest = LATEST_EDIT_HANDLES.map((h) => byHandle.get(h)).filter((p) => p !== undefined).map(fromShopify);
 
   return {
     latest,
     signature: distinct.length >= 2 ? { title: signature!.title, products: distinct.slice(0, 4).map(fromShopify) } : null,
     articles,
+    selection: buildSelection(selectionProducts),
   };
 }
 
@@ -75,7 +82,7 @@ function Products({ id, selection }: { id: string; selection: Selection }) {
 }
 
 export default async function Home() {
-  const { latest, signature, articles } = await loadHome();
+  const { latest, signature, articles, selection } = await loadHome();
   const lehenga = categories.find((c) => c.slug === "lehenga")!;
   const concept = categories.find((c) => c.slug === "concept-saree")!;
 
@@ -114,6 +121,9 @@ export default async function Home() {
           ))}
         </ul>
       </section>
+
+      {/* 02b — The Shephalee Selection (live Shopify products; omitted when none qualify) */}
+      <ShephaleeSelection items={selection} viewAllHref={href.shop()} />
 
       {/* 03 — Editorial vertical video slider */}
       <CraftVideoSlider videos={craftVideos} />

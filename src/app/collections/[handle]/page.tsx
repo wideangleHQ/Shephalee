@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ListingView, { type Params } from "@/components/ListingView";
-import { getCollectionProducts, parseFilters, parseSort, storeConnected } from "@/lib/shopify";
+import { getCollectionProducts, parseFilters, parseLimit, parseSort, storeConnected } from "@/lib/shopify";
 import { href, SPECIAL_HANDLES } from "@/lib/site";
 
 type Props = { params: Promise<{ handle: string }>; searchParams: Promise<Params> };
@@ -12,7 +12,7 @@ const load = (handle: string, sp: Params) =>
   getCollectionProducts(handle, {
     sort: parseSort(sp.sort),
     filters: parseFilters(sp),
-    after: typeof sp.after === "string" ? sp.after : undefined,
+    first: parseLimit(sp.limit),
   });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -61,6 +61,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         params={sp}
         page={collection}
         sort={parseSort(sp.sort)}
+        limit={parseLimit(sp.limit)}
         head={<h2 className="sr-only">Pieces in {collection.title}</h2>}
         empty={<p>No pieces match these filters. <Link href="/collections">Explore other collections</Link></p>}
       />

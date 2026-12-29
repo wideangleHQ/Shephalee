@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatMoney, priceTier } from "@/lib/price";
 import type { Money, ProductSummary } from "@/lib/shopify";
 import { href } from "@/lib/site";
+import AddToBag from "./AddToBag";
 import WishlistButton from "./WishlistButton";
 
 type CardImage = { src: string | StaticImageData; alt: string; width?: number; height?: number };
@@ -16,6 +17,8 @@ export type CardData = {
   available: boolean;
   image: CardImage | null;
   image2?: CardImage | null;
+  /** Single purchasable variant for quick add; null means the shopper must choose options first. */
+  variantId?: string | null;
 };
 
 export function fromShopify(p: ProductSummary): CardData {
@@ -31,13 +34,24 @@ export function fromShopify(p: ProductSummary): CardData {
     available: p.availableForSale,
     image: img(p.images.nodes[0]),
     image2: img(p.images.nodes[1]),
+    variantId: !p.quick ? undefined : p.quick.nodes.length === 1 && p.quick.nodes[0].availableForSale ? p.quick.nodes[0].id : null,
   };
 }
 
-const SIZES = "(min-width: 1200px) 23vw, (min-width: 700px) 31vw, 48vw";
+const SIZES = "(min-width: 1280px) 20vw, (min-width: 1024px) 26vw, (min-width: 834px) 31vw, 48vw";
 
 // `children` replaces the default wishlist action (e.g. the wishlist page's own add/remove controls).
-export default function ProductCard({ product: p, priority = false, children }: { product: CardData; priority?: boolean; children?: ReactNode }) {
+export default function ProductCard({
+  product: p,
+  priority = false,
+  quickAdd = false,
+  children,
+}: {
+  product: CardData;
+  priority?: boolean;
+  quickAdd?: boolean;
+  children?: ReactNode;
+}) {
   const external = p.href.startsWith("http");
   const Anchor = external ? "a" : Link;
   return (
@@ -73,15 +87,18 @@ export default function ProductCard({ product: p, priority = false, children }: 
         {!p.available && <span className="card-stock">Sold out</span>}
       </Anchor>
       {children ?? (p.id && <WishlistButton id={p.id} title={p.title} />)}
+      {quickAdd && p.available && p.variantId !== undefined && !external && (
+        <AddToBag title={p.title} href={p.href} variantId={p.variantId} />
+      )}
     </li>
   );
 }
 
-export function ProductGrid({ products, priorityCount = 0 }: { products: CardData[]; priorityCount?: number }) {
+export function ProductGrid({ products, priorityCount = 0, quickAdd = false }: { products: CardData[]; priorityCount?: number; quickAdd?: boolean }) {
   return (
     <ul className="grid">
       {products.map((p, i) => (
-        <ProductCard key={p.href} product={p} priority={i < priorityCount} />
+        <ProductCard key={p.href} product={p} priority={i < priorityCount} quickAdd={quickAdd} />
       ))}
     </ul>
   );

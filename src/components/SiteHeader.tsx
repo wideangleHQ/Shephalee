@@ -1,29 +1,27 @@
-import { campaign, editorial, featuredCollections, textiles } from "@/lib/homepage";
-import { accountUrl, getArticles, getCollections, storeConnected } from "@/lib/shopify";
-import { categories, href, legacyCollections, LEGACY, pages, SPECIAL_HANDLES } from "@/lib/site";
+import Image from "next/image";
+import Link from "next/link";
+import logo from "@/assets/Logo Full.png";
+import wordmark from "@/assets/Logo Wordmark.png";
+import { editorial, featuredCollections, textiles } from "@/lib/homepage";
+import { accountUrl, getCollections, storeConnected } from "@/lib/shopify";
+import { href, legacyCollections, LEGACY, pages, shopCategories, SPECIAL_HANDLES } from "@/lib/site";
 import { HeaderNavWrapper, type MegaMenuData } from "./DesktopMegaNav";
 import HeaderCounts from "./HeaderCounts";
 import HeaderShell from "./HeaderShell";
-import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
 import type { NavItem } from "./NavMenu";
 
-async function loadHeaderData() {
-  if (!storeConnected) {
-    return { collections: [], articles: [] };
+async function loadHeaderCollections() {
+  if (!storeConnected) return [];
+  try {
+    return (await getCollections()).filter((c) => !SPECIAL_HANDLES.has(c.handle));
+  } catch {
+    return [];
   }
-  const [collections, articles] = await Promise.all([
-    getCollections().catch(() => []),
-    getArticles().catch(() => []),
-  ]);
-  return {
-    collections: collections.filter((c) => !SPECIAL_HANDLES.has(c.handle)),
-    articles,
-  };
 }
 
 export default async function SiteHeader() {
-  const { collections, articles } = await loadHeaderData();
+  const collections = await loadHeaderCollections();
   const account = accountUrl ?? `${LEGACY}/profile`;
 
   const collectionList = collections.length
@@ -52,24 +50,17 @@ export default async function SiteHeader() {
         },
       };
 
-  const saree = categories.find((c) => c.slug === "saree")!;
-  const lehenga = categories.find((c) => c.slug === "lehenga")!;
-  const nizami = categories.find((c) => c.slug === "nizami-suit")!;
-  const concept = categories.find((c) => c.slug === "concept-saree")!;
-  const longCoat = categories.find((c) => c.slug === "long-coat")!;
+  // Shop menu mirrors the Shop page's categories; Nizami Suits is nested under Suits.
+  const shopNav = shopCategories
+    .filter((c) => !c.parent)
+    .map((c) => ({
+      label: c.label,
+      href: href.shopCategory(c.id),
+      children: shopCategories.filter((s) => s.parent === c.id).map((s) => ({ label: s.label, href: href.shopCategory(s.id) })),
+    }));
 
   const megaData: MegaMenuData = {
-    shopCategories: [
-      { label: saree.navLabel, href: href.category(saree) },
-      { label: lehenga.navLabel, href: href.category(lehenga) },
-      {
-        label: "Suits",
-        href: href.category(nizami),
-        children: [{ label: nizami.navLabel, href: href.category(nizami) }],
-      },
-      { label: concept.navLabel, href: href.category(concept) },
-      { label: longCoat.navLabel, href: href.category(longCoat) },
-    ],
+    shopCategories: shopNav.map(({ children, ...c }) => (children.length ? { ...c, children } : c)),
     shopCollections: collectionList.map((c) => ({ label: c.title, href: href.collection(c.handle) })),
     shopAllHref: href.shop(),
     collectionsAllHref: href.collections(),
@@ -86,28 +77,6 @@ export default async function SiteHeader() {
       ctaHref: pages.fashionStatement,
       photo: { src: editorial.craft.img, alt: editorial.craft.alt, pos: editorial.craft.pos },
     },
-    storyLinks: [
-      { label: "The Shephalee Story", href: pages.story },
-      { label: "Our Fashion Statement", href: pages.fashionStatement },
-      { label: "Book an Appointment", href: pages.bespoke },
-      { label: "Contact Us", href: pages.contact },
-    ],
-    storyFeature: {
-      heading: "Rooted in Tradition. Created for Generations.",
-      copy: "Shephalee began as an effect of deliberations, dialogue, sheer passion, and a thirst to showcase our handwoven fabrics to the world in a new avatar. — Dr. Itirani Samanta",
-      ctaLabel: "Discover Our Story",
-      ctaHref: pages.story,
-      photo: { src: editorial.house.img, alt: editorial.house.alt, pos: editorial.house.pos },
-    },
-    journalHref: pages.journal,
-    journalPhoto: { src: campaign.feature.img, alt: campaign.feature.alt, pos: campaign.feature.pos },
-    articles: articles.slice(0, 3).map((a) => ({
-      title: a.title,
-      href: `/journal/${a.blog.handle}/${a.handle}`,
-      excerpt: a.excerpt,
-      image: a.image,
-    })),
-    visitHref: pages.contact,
     consultHref: pages.bespoke,
   };
 
@@ -116,15 +85,7 @@ export default async function SiteHeader() {
       label: "Shop",
       children: [
         { label: "View All Creations", href: href.shop() },
-        { label: saree.navLabel, href: href.category(saree) },
-        { label: lehenga.navLabel, href: href.category(lehenga) },
-        {
-          label: "Suits",
-          href: href.category(nizami),
-          sublinks: [{ label: nizami.navLabel, href: href.category(nizami) }],
-        },
-        { label: concept.navLabel, href: href.category(concept) },
-        { label: longCoat.navLabel, href: href.category(longCoat) },
+        ...shopNav.map(({ children, ...c }) => (children.length ? { ...c, sublinks: children } : c)),
       ],
       viewAll: { label: "All Collections", href: href.collections() },
     },
@@ -153,18 +114,30 @@ export default async function SiteHeader() {
         data={megaData}
         leftSlot={
           <MobileMenu
-            key="menu"
             items={mobileItems}
             search={storeConnected}
             utility={[
+              { label: "Search", href: "/search" },
               { label: "Account", href: account },
               { label: "Wishlist", href: href.wishlist() },
               { label: "Contact Us", href: pages.contact },
             ]}
           />
         }
-        centerSlot={<Logo key="logo" />}
-        rightUtilitySlot={<HeaderCounts key="utility" accountHref={account} wishlistHref={href.wishlist()} bagHref={href.bag()} live={storeConnected} />}
+        centerSlot={
+          <Link href="/" className="logo" aria-label="SHEPHALEE home">
+            <Image src={wordmark} alt="SHEPHALEE" priority sizes="(min-width: 1024px) 180px, 136px" className="logo-wordmark" />
+            <Image src={logo} alt="SHEPHALEE" priority sizes="(min-width: 1024px) 200px, 144px" className="logo-full" />
+          </Link>
+        }
+        rightUtilitySlot={
+          <HeaderCounts
+            accountHref={account}
+            wishlistHref={href.wishlist()}
+            bagHref={href.bag()}
+            live={storeConnected}
+          />
+        }
       />
     </HeaderShell>
   );

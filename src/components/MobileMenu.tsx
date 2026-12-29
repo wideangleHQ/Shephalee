@@ -13,7 +13,6 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
     <>
       <button type="button" className="menu-toggle" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog" aria-label="Open menu">
         <span className="menu-bars" aria-hidden="true" />
-        <span className="menu-label">Menu</span>
       </button>
       <dialog ref={dialog} className="drawer" aria-label="Menu" onClick={(e) => e.target === dialog.current && close()}>
         <div className="drawer-inner">
@@ -25,7 +24,7 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
             <form role="search" action="/search" className="drawer-search" onSubmit={close}>
               <label htmlFor="m-search" className="sr-only">Search products</label>
               <input id="m-search" name="q" type="search" placeholder="Search" autoComplete="off" />
-              <button type="submit">Search</button>
+              <button type="submit" className="btn">Search</button>
             </form>
           )}
           <ul className="drawer-list">
@@ -38,7 +37,7 @@ export default function MobileMenu({ items, utility, search }: { items: NavItem[
                       {item.children.map((c) =>
                         c.sublinks ? (
                           <li key={c.label} className="drawer-subgroup">
-                            <span className="drawer-subhead">{c.label}</span>
+                            <Link href={c.href} className="drawer-subhead" onClick={close}>{c.label}</Link>
                             <ul>
                               {c.sublinks.map((sub) => (
                                 <li key={sub.label}><Link href={sub.href} onClick={close}>{sub.label}</Link></li>

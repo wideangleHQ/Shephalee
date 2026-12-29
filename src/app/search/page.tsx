@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ListingView, { type Params } from "@/components/ListingView";
-import { storeConnected, parseFilters, parseSort, searchCollections, searchProducts } from "@/lib/shopify";
+import { storeConnected, parseFilters, parseLimit, parseSort, queryProducts, searchCollections, searchProducts } from "@/lib/shopify";
 import { LEGACY } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Search — SHEPHALEE", robots: { index: false } };
@@ -13,6 +13,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const sort = parseSort(params.sort);
+  const limit = parseLimit(params.limit);
 
   const form = (
     <form role="search" action="/search" className="search-form">
@@ -34,10 +35,13 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     );
   }
 
-  const [page, collections] = await Promise.all([
-    searchProducts({ query: q, sort, filters: parseFilters(params), after: typeof params.after === "string" ? params.after : undefined }),
-    params.after ? Promise.resolve([]) : searchCollections(q),
+  const filters = parseFilters(params);
+  const [found, collections] = await Promise.all([
+    searchProducts({ query: q, sort, filters, first: limit }).catch(() => null),
+    searchCollections(q).catch(() => []),
   ]);
+  // Shopify's search index can lag behind newly published products; fall back to the catalogue query.
+  const page = found?.products.length ? found : await queryProducts({ term: q, filters, sort, first: limit });
 
   return (
     <ListingView
@@ -45,6 +49,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       params={params}
       page={page}
       sort={sort}
+      limit={limit}
       sorts={["featured", "price-asc", "price-desc"]}
       sortLabels={{ featured: "Relevance" }}
       head={

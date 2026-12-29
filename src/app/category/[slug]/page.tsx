@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ListingView, { type Params } from "@/components/ListingView";
-import { getCollectionProducts, parseFilters, parseSort, storeConnected } from "@/lib/shopify";
-import { categories } from "@/lib/site";
+import { getCollectionProducts, parseFilters, parseLimit, parseSort, storeConnected } from "@/lib/shopify";
+import { categories, shopCategories } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Params> };
 
@@ -20,12 +20,16 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (!storeConnected) redirect(category.legacy);
 
   const sp = await searchParams;
+  // Categories the Shop page carries live there now; old category URLs keep working.
+  if (shopCategories.some((c) => c.id === category.slug)) {
+    const rest = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) for (const item of typeof v === "string" ? [v] : (v ?? [])) rest.append(k, item);
+    rest.set("cat", category.slug);
+    redirect(`/shop?${rest}`);
+  }
   const sort = parseSort(sp.sort);
-  const collection = await getCollectionProducts(category.slug, {
-    sort,
-    filters: parseFilters(sp),
-    after: typeof sp.after === "string" ? sp.after : undefined,
-  });
+  const limit = parseLimit(sp.limit);
+  const collection = await getCollectionProducts(category.slug, { sort, filters: parseFilters(sp), first: limit });
 
   return (
     <ListingView
@@ -33,6 +37,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       params={sp}
       page={collection ?? { products: [], filters: [], pageInfo: { hasNextPage: false, endCursor: null } }}
       sort={sort}
+      limit={limit}
       head={
         <header className="page-head">
           <nav className="crumbs" aria-label="Breadcrumb">

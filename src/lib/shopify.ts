@@ -59,6 +59,8 @@ export type ProductSummary = {
   priceRange: { minVariantPrice: Money };
   compareAtPriceRange: { minVariantPrice: Money };
   images: { nodes: ShopImage[] };
+  /** Listing reads only: up to two variants, enough to tell a single-variant product (quick add) from one with options. */
+  quick?: { nodes: { id: string; availableForSale: boolean }[] };
 };
 
 export type Variant = {
@@ -114,6 +116,9 @@ const PRODUCT_SUMMARY = `
   images(first: 2) { nodes { ${IMAGE} } }
 `;
 
+// Listing cards also carry the first variants for quick add; aliased so it never clashes with a product's full `variants`.
+const LISTING = `${PRODUCT_SUMMARY} quick: variants(first: 2) { nodes { id availableForSale } }`;
+
 const FILTERS = `filters { id label type values { id label count input } }`;
 
 // Product attributes the store keeps as metafields (namespace "custom"). Missing ones are simply not shown.
@@ -126,6 +131,7 @@ export const SORTS = {
   newest: { label: "Newest", key: "CREATED", reverse: true },
   "price-asc": { label: "Price: low to high", key: "PRICE", reverse: false },
   "price-desc": { label: "Price: high to low", key: "PRICE", reverse: true },
+  "title-asc": { label: "Alphabetically: A–Z", key: "TITLE", reverse: false },
 } as const;
 export type SortId = keyof typeof SORTS;
 export const parseSort = (s: unknown): SortId => (typeof s === "string" && s in SORTS ? (s as SortId) : "featured");
@@ -158,7 +164,7 @@ export async function getCollectionProducts(
         products(first: $first, after: $after, sortKey: $sortKey, reverse: $reverse, filters: $filters) {
           ${FILTERS}
           pageInfo { hasNextPage endCursor }
-          nodes { ${PRODUCT_SUMMARY} }
+          nodes { ${LISTING} }
         }
       }
     }`,
@@ -170,20 +176,42 @@ export async function getCollectionProducts(
 }
 
 // Used for Shop All when the store has no "all" collection: no facets, so no filters are offered.
-export async function getAllProducts(opts: { sort: SortId; after?: string }): Promise<ProductPage> {
+export async function getAllProducts(opts: { sort: SortId; after?: string; first?: number }): Promise<ProductPage> {
   const s = SORTS[opts.sort];
   // "Featured" falls back to the store's default order; it is never presented as a sales ranking.
   const sortKey = s.key === "COLLECTION_DEFAULT" ? null : s.key === "CREATED" ? "CREATED_AT" : s.key;
   const data = await storefront<{ products: { nodes: ProductSummary[]; pageInfo: PageInfo } }>(
-    `query($sortKey: ProductSortKeys, $reverse: Boolean, $after: String) {
-      products(first: 24, after: $after, sortKey: $sortKey, reverse: $reverse) {
+    `query($sortKey: ProductSortKeys, $reverse: Boolean, $after: String, $first: Int!) {
+      products(first: $first, after: $after, sortKey: $sortKey, reverse: $reverse) {
         pageInfo { hasNextPage endCursor }
-        nodes { ${PRODUCT_SUMMARY} }
+        nodes { ${LISTING} }
       }
     }`,
-    { sortKey, reverse: s.reverse, after: opts.after },
+    { sortKey, reverse: s.reverse, after: opts.after, first: opts.first ?? 24 },
   );
   return { products: data.products.nodes, filters: [], pageInfo: data.products.pageInfo };
+}
+
+// Homepage "Shephalee Selection": one catalogue read (cached) carrying what the cards need to add to bag.
+export type SelectionProduct = ProductSummary & {
+  productType: string;
+  description: string;
+  options: { name: string; optionValues: { name: string }[] }[];
+  variants: { nodes: { id: string; availableForSale: boolean }[] };
+};
+
+export async function getSelectionProducts(): Promise<SelectionProduct[]> {
+  const data = await storefront<{ products: { nodes: SelectionProduct[] } }>(`{
+    products(first: 100) {
+      nodes {
+        ${PRODUCT_SUMMARY.replace("images(first: 2)", "images(first: 1)")}
+        productType description
+        options { name optionValues { name } }
+        variants(first: 2) { nodes { id availableForSale } }
+      }
+    }
+  }`);
+  return data.products.nodes;
 }
 
 export async function searchProducts(opts: {
@@ -191,26 +219,81 @@ export async function searchProducts(opts: {
   sort: SortId;
   filters: unknown[];
   after?: string;
+  first?: number;
 }): Promise<ProductPage> {
   // Search supports relevance and price ordering only.
   const sortKey = opts.sort.startsWith("price") ? "PRICE" : "RELEVANCE";
   const data = await storefront<{
     search: { totalCount: number; productFilters: Filter[]; pageInfo: PageInfo; nodes: ProductSummary[] };
   }>(
-    `query($query: String!, $sortKey: SearchSortKeys, $reverse: Boolean, $filters: [ProductFilter!], $after: String) {
-      search(query: $query, first: 24, after: $after, types: [PRODUCT], sortKey: $sortKey, reverse: $reverse,
+    `query($query: String!, $sortKey: SearchSortKeys, $reverse: Boolean, $filters: [ProductFilter!], $after: String, $first: Int!) {
+      search(query: $query, first: $first, after: $after, types: [PRODUCT], sortKey: $sortKey, reverse: $reverse,
              productFilters: $filters, unavailableProducts: LAST) {
         totalCount
         productFilters { id label type values { id label count input } }
         pageInfo { hasNextPage endCursor }
-        nodes { ... on Product { ${PRODUCT_SUMMARY} } }
+        nodes { ... on Product { ${LISTING} } }
       }
     }`,
-    { query: opts.query, sortKey, reverse: opts.sort === "price-desc", filters: opts.filters, after: opts.after },
+    { query: opts.query, sortKey, reverse: opts.sort === "price-desc", filters: opts.filters, after: opts.after, first: opts.first ?? 24 },
   );
   const r = data.search;
   return { products: r.nodes, filters: r.productFilters, pageInfo: r.pageInfo, totalCount: r.totalCount };
 }
+
+// Catalogue search through the products connection's query syntax (title, description, type, price, availability).
+// Used when Shopify's search index returns nothing (e.g. while a new store is still being indexed). It has no
+// facets, so applied price/availability filters are expressed as query terms instead.
+export async function queryProducts(opts: {
+  term: string;
+  productType?: string;
+  filters: unknown[];
+  sort: SortId;
+  first?: number;
+}): Promise<ProductPage> {
+  const clean = opts.term.replace(/["\\:()*]/g, " ").trim();
+  const terms = [clean];
+  if (opts.productType) terms.push(`product_type:"${opts.productType}"`);
+  for (const f of opts.filters as { price?: { min?: number; max?: number }; available?: boolean }[]) {
+    if (f?.price?.min !== undefined) terms.push(`variants.price:>=${Number(f.price.min)}`);
+    if (f?.price?.max !== undefined) terms.push(`variants.price:<=${Number(f.price.max)}`);
+    if (typeof f?.available === "boolean") terms.push(`available_for_sale:${f.available}`);
+  }
+  const s = SORTS[opts.sort];
+  const sortKey = s.key === "PRICE" ? "PRICE" : "RELEVANCE";
+  const data = await storefront<{ products: { nodes: ProductSummary[]; pageInfo: PageInfo } }>(
+    `query($q: String!, $sortKey: ProductSortKeys, $reverse: Boolean, $first: Int!) {
+      products(first: $first, query: $q, sortKey: $sortKey, reverse: $reverse) {
+        pageInfo { hasNextPage endCursor }
+        nodes { ${LISTING} }
+      }
+    }`,
+    { q: terms.join(" "), sortKey, reverse: opts.sort === "price-desc", first: opts.first ?? 24 },
+  );
+  return { products: data.products.nodes, filters: [], pageInfo: data.products.pageInfo };
+}
+
+// Which of these collections currently have at least one storefront product (one request).
+export async function getNonEmptyCollections(handles: string[]): Promise<Set<string>> {
+  const data = await storefront<Record<string, { products: { nodes: { id: string }[] } } | null>>(
+    `query(${handles.map((_, i) => `$h${i}: String!`).join(", ")}) {
+      ${handles.map((_, i) => `c${i}: collection(handle: $h${i}) { products(first: 1) { nodes { id } } }`).join("\n")}
+    }`,
+    Object.fromEntries(handles.map((h, i) => [`h${i}`, h])),
+  );
+  return new Set(handles.filter((_, i) => (data[`c${i}`]?.products.nodes.length ?? 0) > 0));
+}
+
+/* ---------- Listing pagination ---------- */
+
+// "Load more" grows the page size in the URL (shareable, refresh-safe) instead of chaining cursors.
+export const PAGE_SIZE = 24;
+const MAX_PAGE = 240;
+export const parseLimit = (v: unknown): number => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > PAGE_SIZE ? Math.min(Math.ceil(n / PAGE_SIZE) * PAGE_SIZE, MAX_PAGE) : PAGE_SIZE;
+};
+export const canLoadMore = (limit: number) => limit < MAX_PAGE;
 
 export async function searchCollections(query: string): Promise<CollectionSummary[]> {
   const data = await storefront<{ predictiveSearch: { collections: CollectionSummary[] } | null }>(

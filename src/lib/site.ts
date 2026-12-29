@@ -49,14 +49,29 @@ export const legacyCollections = [
   { title: "Dubai Fashion Show", handle: "dubai-fashion-show" },
 ];
 
+// Shop page categories: Shopify collection handles in browsing order. `type` is the Shopify product type used to
+// scope a text search. Nizami Suits sits under Suits and is never a top-level category.
+export type ShopCategory = { id: string; label: string; type?: string; parent?: string };
+export const shopCategories: ShopCategory[] = [
+  { id: "saree", label: "Sarees", type: "Saree" },
+  { id: "suits", label: "Suits", type: "Suit" },
+  { id: "nizami-suit", label: "Nizami Suits", type: "Suit", parent: "suits" },
+  { id: "co-ord-sets", label: "Co-ord Sets", type: "Co-ord Set" },
+  { id: "lehenga", label: "Lehengas", type: "Lehenga" },
+];
+const shopIds = new Set(shopCategories.map((c) => c.id));
+
 // Store collections that are categories or merchandising lists, not editorial collections.
-export const SPECIAL_HANDLES = new Set(["all", "frontpage", "homepage", "signature", ...categories.map((c) => c.slug)]);
+export const SPECIAL_HANDLES = new Set(["all", "frontpage", "homepage", "signature", ...categories.map((c) => c.slug), ...shopIds]);
 export const HOMEPAGE_COLLECTION = "homepage";
 export const SIGNATURE_COLLECTION = "signature";
 
 export const href = {
   shop: () => (storeConnected ? "/shop" : legacy("/category/indian-couture")),
-  category: (c: Category) => (storeConnected ? `/category/${c.slug}` : c.legacy),
+  // Categories the Shop page carries open there; the rest keep their own category page.
+  category: (c: Category) => (storeConnected ? (shopIds.has(c.slug) ? `/shop?cat=${c.slug}` : `/category/${c.slug}`) : c.legacy),
+  shopCategory: (id: string) =>
+    storeConnected ? `/shop?cat=${id}` : (categories.find((c) => c.slug === id)?.legacy ?? legacy("/category/indian-couture")),
   collections: () => (storeConnected ? "/collections" : legacy("/collections")),
   collection: (handle: string) => (storeConnected ? `/collections/${handle}` : legacy(`/collections/${handle}`)),
   product: (handle: string) => (storeConnected ? `/products/${handle}` : legacy(`/product/${handle}`)),

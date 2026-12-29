@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import logo from "@/assets/Logo Full.png";
 import { getCollections, getPolicies, storeConnected } from "@/lib/shopify";
-import { categories, href, legacyCollections, LEGACY, pages, social, SPECIAL_HANDLES } from "@/lib/site";
+import { href, legacyCollections, LEGACY, pages, shopCategories, social, SPECIAL_HANDLES } from "@/lib/site";
 
 // The live site's newsletter field has no working endpoint, so the form only
 // renders once a real one is configured.
@@ -34,13 +34,15 @@ async function collectionLinks() {
 }
 
 export default async function SiteFooter() {
-  const columns = [
+  const columns: { title: string; href?: string; links: { label: string; href: string }[] }[] = [
     {
       title: "Shop",
-      links: [{ label: "Shop All", href: href.shop() }, ...categories.map((c) => ({ label: c.navLabel, href: href.category(c) }))],
+      href: href.shop(),
+      links: [{ label: "Shop All", href: href.shop() }, ...shopCategories.map((c) => ({ label: c.label, href: href.shopCategory(c.id) }))],
     },
     {
       title: "Collections",
+      href: href.collections(),
       links: [...(await collectionLinks()), { label: "All collections", href: href.collections() }],
     },
     {
@@ -75,7 +77,7 @@ export default async function SiteFooter() {
 
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
-            <h2 className="label">{c.title}</h2>
+            <h2 className="label">{c.href ? <Link href={c.href}>{c.title}</Link> : c.title}</h2>
             <ul>
               {c.links.map((l) => (
                 <li key={l.label}><Link href={l.href}>{l.label}</Link></li>
@@ -90,7 +92,7 @@ export default async function SiteFooter() {
             <form action={newsletterAction} method="post" className="news-form">
               <label htmlFor="sub_email" className="sr-only">Email address</label>
               <input id="sub_email" name="sub_email" type="email" required placeholder="Your email" autoComplete="email" />
-              <button type="submit">Subscribe</button>
+              <button type="submit" className="btn">Subscribe</button>
             </form>
           ) : (
             <p>Follow SHEPHALEE for new collections.</p>
